@@ -191,6 +191,33 @@ test('throws SyntaxError for unexpected token', () => {
   })
 })
 
+test('locates a unique unexpected token when Node omits the position', () => {
+  const data = '{"name":"npm","ok": truX}'
+  jsonThrows(data, 3, {
+    message: /while parsing near "\.\.\.truX}"/,
+    position: data.indexOf('X'),
+    code: 'EJSONPARSE',
+  })
+})
+
+test('uses the decoded text after stripping the BOM for token positions', () => {
+  const data = '{"🍎":truX}'
+  jsonThrows(Buffer.from('\uFEFF' + data), { position: data.indexOf('X') })
+})
+
+test('locates a line break inside a malformed literal', () => {
+  jsonThrows('[tru\n]', { position: 4 })
+})
+
+test('ignores position numbers in the quoted JSON excerpt', () => {
+  const data = '[" position 1",truX]'
+  jsonThrows(data, { position: data.indexOf('X') })
+})
+
+test('keeps the fallback when the unexpected token occurs more than once', () => {
+  jsonThrows('{"X":truX}', { position: 0 })
+})
+
 test('throws SyntaxError for unexpected end of JSON', () => {
   const data = '{"foo: bar}'
   jsonThrows(data, {
